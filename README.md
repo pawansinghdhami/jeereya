@@ -1,7 +1,6 @@
 # Jeereya
 
-Jeereya is a fashion storefront built with Angular and Tailwind CSS. Browse seasonal
-offers, explore featured products, manage your shopping bag, and view your profile.
+Jeereya is a stylish e-commerce fashion storefront designed to provide a seamless shopping experience. Built with Angular and Tailwind CSS, the platform includes responsive product browsing, category navigation, seasonal offers, a shopping bag with quantity updates, and a profile section for managing the customer journey. It’s crafted to deliver a clean, modern, and user-friendly experience for fashion shoppers.
 
 ## Features
 
