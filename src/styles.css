@@ -1,4 +1,14 @@
 @import 'tailwindcss';
+@theme {
+  --color-brand: #c2187a;
+  --color-brand-dark: #8a176f;
+  --color-brand-soft: #fff7fa;
+  --color-brand-orange: #f97316;
+  --color-brand-yellow: #fbbf24;
+  --color-brand-teal: #149f91;
+  --color-brand-blue: #267cbf;
+  --color-brand-text: #282c3f;
+}
 
 html,
 body {

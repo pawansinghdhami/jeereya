@@ -1,8 +1,11 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { finalize } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { BagService } from './bag.service';
 import { collections, products } from './catalog';
+import { ProductApiService, ApiProduct } from './product-api.service';
 
 @Component({
   imports: [CurrencyPipe, RouterLink],
@@ -18,11 +21,16 @@ import { collections, products } from './catalog';
           src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1800&q=85"
           alt=""
         />
-        <div class="absolute inset-0 -z-10 bg-gradient-to-r from-[#24151e] via-[#3b1b2e]/80 to-transparent"></div>
+        <div
+          class="absolute inset-0 -z-10 bg-gradient-to-r from-[#24151e] via-[#3b1b2e]/80 to-transparent"
+        ></div>
         <p class="mb-3 text-xs font-bold uppercase tracking-[0.3em] text-pink-200 sm:text-sm">
           The big style edit
         </p>
-        <h1 id="hero-title" class="max-w-2xl text-4xl font-black leading-[1.05] sm:text-6xl lg:text-7xl">
+        <h1
+          id="hero-title"
+          class="max-w-2xl text-4xl font-black leading-[1.05] sm:text-6xl lg:text-7xl"
+        >
           A little more <span class="text-pink-300">you.</span>
         </h1>
         <p class="mt-4 max-w-md text-sm leading-6 text-white/85 sm:text-base">
@@ -43,7 +51,9 @@ import { collections, products } from './catalog';
       <section id="shop-by-category" class="pt-14 sm:pt-20">
         <div class="mb-7 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p class="text-xs font-bold uppercase tracking-[0.22em] text-[#c13c79]">Something for every you</p>
+            <p class="text-xs font-bold uppercase tracking-[0.22em] text-brand">
+              Something for every you
+            </p>
             <h2 class="mt-2 text-2xl font-black tracking-tight text-[#282c3f] sm:text-3xl">
               Shop by category
             </h2>
@@ -67,7 +77,9 @@ import { collections, products } from './catalog';
                 />
               </div>
               <div class="px-2 pb-4 pt-3 sm:px-3">
-                <h3 class="text-sm font-bold text-[#861451] sm:text-base">{{ collection.title }}</h3>
+                <h3 class="text-sm font-bold text-[#861451] sm:text-base">
+                  {{ collection.title }}
+                </h3>
                 <p class="mt-1 text-lg font-black leading-tight text-[#a20e58] sm:text-xl">
                   {{ collection.offer }}
                 </p>
@@ -83,49 +95,53 @@ import { collections, products } from './catalog';
       <section id="trending" class="pt-14 sm:pt-20">
         <div class="mb-7 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p class="text-xs font-bold uppercase tracking-[0.22em] text-[#c13c79]">Picked for you</p>
+            <p class="text-xs font-bold uppercase tracking-[0.22em] text-brand">
+              Picked for you
+            </p>
             <h2 class="mt-2 text-2xl font-black tracking-tight text-[#282c3f] sm:text-3xl">
-              The good stuff
+              The feel you like
             </h2>
           </div>
           <span class="text-sm text-[#686b78]">Easy on the eyes. Easier on the wallet.</span>
         </div>
 
         @if (addedProduct(); as productName) {
-          <p class="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">
+          <p
+            class="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800"
+            role="status"
+          >
             {{ productName }} added to your bag.
           </p>
         }
 
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          @for (product of products; track product.id) {
+          @for (product of apiProducts(); track product.product_id_num) {
             <article class="group overflow-hidden rounded-xl border border-[#ececf0] bg-white">
               <div class="relative aspect-[0.78] overflow-hidden bg-[#f5f2f0]">
                 <img
                   class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  [src]="product.image"
-                  [alt]="product.name"
+                  [src]="product.primary_image?.product_image_url"
+                  [alt]="product.primary_image?.product_image_alt_text ?? product.product_name"
                   loading="lazy"
                 />
-                @if (product.badge) {
-                  <span class="absolute left-2 top-2 rounded-full bg-white/95 px-2.5 py-1 text-[9px] font-bold tracking-wider text-[#9a2057]">
-                    {{ product.badge }}
-                  </span>
-                }
               </div>
               <div class="p-3">
-                <p class="text-[11px] font-semibold text-[#848692]">{{ product.category }}</p>
+                <p class="text-[11px] font-semibold text-[#848692]">{{ product.category.product_category_name }}</p>
                 <h3 class="mt-1 line-clamp-2 min-h-10 text-sm font-bold leading-5 text-[#282c3f]">
-                  {{ product.name }}
+                  {{ product.product_name }}
                 </h3>
                 <div class="mt-2 flex flex-wrap items-baseline gap-x-2">
-                  <span class="text-sm font-bold text-[#282c3f]">{{ product.price | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}</span>
-                  <span class="text-xs text-[#9698a1] line-through">{{ product.originalPrice | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}</span>
+                  <span class="text-sm font-bold text-[#282c3f]">{{
+                    product.product_selling_price | currency: 'INR' : 'symbol-narrow' : '1.0-0'
+                  }}</span>
+                  <span class="text-xs text-[#9698a1] line-through">{{
+                    product.product_mrp_price | currency: 'INR' : 'symbol-narrow' : '1.0-0'
+                  }}</span>
                 </div>
                 <button
                   type="button"
-                  class="mt-3 w-full rounded-lg border border-[#e6a3be] px-3 py-2 text-xs font-bold text-[#9c235c] transition hover:bg-[#9c235c] hover:text-white"
-                  (click)="addToBag(product.name, product)"
+                  class="mt-3 w-full rounded-lg border border-brand px-3 py-2 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
+                  (click)="addApiProduct(product)"
                 >
                   Add to bag
                 </button>
@@ -135,15 +151,21 @@ import { collections, products } from './catalog';
         </div>
       </section>
 
-      <section class="mt-14 flex flex-col items-start justify-between gap-5 rounded-2xl bg-[#f8e9ee] p-6 sm:mt-20 sm:flex-row sm:items-center sm:p-9">
+      <section
+        class="mt-14 flex flex-col items-start justify-between gap-5 rounded-2xl bg-brand-soft p-6 sm:mt-20 sm:flex-row sm:items-center sm:p-9"
+      >
         <div>
-          <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#a22661]">A better kind of inbox</p>
-          <h2 class="mt-2 text-xl font-black text-[#282c3f] sm:text-2xl">Good things, occasionally.</h2>
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#a22661]">
+            A better kind of inbox
+          </p>
+          <h2 class="mt-2 text-xl font-black text-[#282c3f] sm:text-2xl">
+            Good things, occasionally.
+          </h2>
           <p class="mt-1 text-sm text-[#686b78]">Get first dibs on new drops and little treats.</p>
         </div>
         <a
           routerLink="/profile"
-          class="rounded-full bg-[#9c235c] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#741746]"
+          class="rounded-full bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-dark"
         >
           Create your account
         </a>
@@ -151,11 +173,45 @@ import { collections, products } from './catalog';
     </main>
   `,
 })
-export class HomeComponent {
+export class HomeComponent implements OnInit {
+  private readonly productApi = inject(ProductApiService);
+
   protected readonly bag = inject(BagService);
   protected readonly collections = collections;
-  protected readonly products = products;
+  protected readonly apiProducts = signal<ApiProduct[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly catalogError = signal('');
   protected readonly addedProduct = signal('');
+
+  ngOnInit(): void {
+    this.productApi
+    .findAll()
+    .pipe(finalize(() => this.loading.set(false)))
+    .subscribe({
+      next: (products) => this.apiProducts.set(products),
+      error: (error: unknown) => {
+        this.catalogError.set(
+          error instanceof HttpErrorResponse
+          ? 'Products could not be loaded.'
+          : 'Something went wrong.',
+        );
+      },
+    });
+  }
+
+  protected addApiProduct(product: ApiProduct): void {
+    const bagProduct = {
+      id: product.product_slug,
+      name: product.product_name,
+      category: product.category.product_category_name,
+      price: Number(product.product_selling_price),
+      originalPrice: Number(product.product_mrp_price),
+      image: product.primary_image?.product_image_url ?? '',
+    };
+    this.bag.add(bagProduct);
+    this.addedProduct.set(product.product_name);
+    window.setTimeout(() => this.addedProduct.set(''), 2400);
+  }
 
   protected addToBag(name: string, product: (typeof products)[number]): void {
     this.bag.add(product);

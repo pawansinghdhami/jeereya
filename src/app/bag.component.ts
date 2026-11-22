@@ -8,18 +8,18 @@ import { BagService } from './bag.service';
   selector: 'app-bag',
   template: `
     <main class="mx-auto min-h-[70vh] max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
-      <p class="text-xs font-bold uppercase tracking-[0.22em] text-[#c13c79]">Almost yours</p>
+      <p class="text-xs font-bold uppercase tracking-[0.22em] text-brand">Almost yours</p>
       <h1 class="mt-2 text-3xl font-black tracking-tight text-[#282c3f] sm:text-4xl">Your bag</h1>
       <p class="mt-2 text-sm text-[#686b78]">Good picks. Great prices. One happy bag.</p>
 
       @if (bag.items().length === 0) {
         <section class="mx-auto mt-10 max-w-xl rounded-2xl border border-dashed border-[#dfc3cf] bg-[#fffafd] px-6 py-12 text-center sm:py-16">
-          <div class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#f8e9ee] text-2xl text-[#9c235c]" aria-hidden="true">♡</div>
+          <div class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-soft text-2xl text-brand" aria-hidden="true">♡</div>
           <h2 class="mt-5 text-xl font-bold text-[#282c3f]">Your bag's taking a little breather</h2>
           <p class="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#686b78]">
             It's a great time to find something that feels like you. Your next favourite is just a click away.
           </p>
-          <a routerLink="/" class="mt-6 inline-flex rounded-full bg-[#9c235c] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#741746]">
+          <a routerLink="/" class="mt-6 inline-flex rounded-full bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-dark">
             Find your favourite
           </a>
         </section>
@@ -46,7 +46,7 @@ import { BagService } from './bag.service';
                       </div>
                       <button
                         type="button"
-                        class="rounded px-2 py-1 text-xs font-semibold text-[#777986] hover:bg-[#f8f8fa] hover:text-[#9c235c]"
+                        class="rounded px-2 py-1 text-xs font-semibold text-[#777986] hover:bg-[#f8f8fa] hover:text-brand"
                         [attr.aria-label]="'Remove ' + item.product.name"
                         (click)="bag.remove(item.product.id)"
                       >
@@ -61,14 +61,14 @@ import { BagService } from './bag.service';
                       <div class="inline-flex items-center rounded-full border border-[#dedee4]">
                         <button
                           type="button"
-                          class="grid h-8 w-8 place-items-center text-base font-semibold text-[#555866] hover:text-[#9c235c]"
+                          class="grid h-8 w-8 place-items-center text-base font-semibold text-[#555866] hover:text-brand"
                           [attr.aria-label]="'Decrease quantity of ' + item.product.name"
                           (click)="bag.changeQuantity(item.product.id, -1)"
                         >−</button>
                         <span class="min-w-8 text-center text-xs font-bold text-[#282c3f]">{{ item.quantity }}</span>
                         <button
                           type="button"
-                          class="grid h-8 w-8 place-items-center text-base font-semibold text-[#555866] hover:text-[#9c235c]"
+                          class="grid h-8 w-8 place-items-center text-base font-semibold text-[#555866] hover:text-brand"
                           [attr.aria-label]="'Increase quantity of ' + item.product.name"
                           (click)="bag.changeQuantity(item.product.id, 1)"
                         >+</button>
@@ -106,7 +106,7 @@ import { BagService } from './bag.service';
             </p>
             <button
               type="button"
-              class="mt-5 w-full rounded-full bg-[#9c235c] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#741746]"
+              class="mt-5 w-full rounded-full bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-dark"
               (click)="checkoutMessage = 'Checkout is coming soon. Your bag is saved for now.'"
             >
               Continue to checkout
@@ -114,7 +114,7 @@ import { BagService } from './bag.service';
             @if (checkoutMessage) {
               <p class="mt-3 text-center text-xs text-[#686b78]" role="status">{{ checkoutMessage }}</p>
             }
-            <a routerLink="/" class="mt-4 block text-center text-xs font-semibold text-[#9c235c] hover:underline">
+            <a routerLink="/" class="mt-4 block text-center text-xs font-semibold text-brand hover:underline">
               Keep exploring
             </a>
           </aside>
