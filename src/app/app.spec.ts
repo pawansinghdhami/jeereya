@@ -29,7 +29,7 @@ describe('App', () => {
     expect(
       compiled.querySelector('input[aria-label="Search for products, brands and more"]'),
     ).not.toBeNull();
-    expect(compiled.querySelector('a[routerLink="/profile"]')).not.toBeNull();
+    expect(compiled.querySelector('a[routerLink="/auth"]')).not.toBeNull();
     expect(compiled.querySelector('a[routerLink="/bag"]')).not.toBeNull();
   });
 
@@ -71,10 +71,10 @@ describe('App', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
 
-    compiled.querySelector<HTMLAnchorElement>('a[href="/profile"]')?.click();
+    compiled.querySelector<HTMLAnchorElement>('a[href="/auth"]')?.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(compiled.textContent).toContain('My profile');
+    expect(compiled.textContent).toContain('Login');
 
     compiled.querySelector<HTMLAnchorElement>('a[href="/bag"]')?.click();
     await fixture.whenStable();

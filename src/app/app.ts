@@ -18,7 +18,6 @@ export class App {
   protected readonly categories = [
     'WOMEN',
     'KIDS',
-    'HOME',
     'GENZ',
   ];
   protected readonly activeCategory = signal('WOMEN');
@@ -121,27 +120,6 @@ export class App {
       ],
       [
         { title: 'Brands', items: ['Babycare', 'Mini Style', 'Playtime', 'Everyday Essentials'] },
-      ],
-    ],
-    HOME: [
-      [
-        { title: 'Bed Linen', items: ['Bedsheets', 'Bedding Sets', 'Blankets', 'Pillows'] },
-        { title: 'Bath', items: ['Bath Towels', 'Hand Towels', 'Bath Mats'] },
-      ],
-      [
-        { title: 'Home Decor', items: ['Plants & Planters', 'Clocks', 'Mirrors', 'Wall Decor'] },
-        { title: 'Festive Decor', items: ['Decorative Lights', 'Candles', 'Wall Hangings'] },
-      ],
-      [
-        { title: 'Kitchen & Dining', items: ['Dinnerware', 'Cups & Mugs', 'Cookware', 'Serveware'] },
-        { title: 'Storage', items: ['Organisers', 'Baskets', 'Storage Boxes'] },
-      ],
-      [
-        { title: 'Lighting', items: ['Floor Lamps', 'Table Lamps', 'Decorative Lights'] },
-        { title: 'Furniture', items: ['Cushions', 'Rugs', 'Furniture Accessories'] },
-      ],
-      [
-        { title: 'Brands', items: ['Home Essentials', 'Modern Living', 'Everyday Home'] },
       ],
     ],
     GENZ: [
