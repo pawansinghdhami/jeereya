@@ -1,7 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { BagService } from './bag.service';
+import { WishlistApiService } from './wishlist-api.service';
+import { AuthApiService } from './auth-api.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 interface MegaMenuGroup {
   title: string;
@@ -13,15 +16,15 @@ interface MegaMenuGroup {
   selector: 'app-root',
   templateUrl: './app.html',
 })
-export class App {
+export class App implements OnInit {
   protected readonly bag = inject(BagService);
-  protected readonly categories = [
-    'WOMEN',
-    'KIDS',
-    'GENZ',
-  ];
+  protected readonly categories = ['WOMEN', 'KIDS', 'GENZ'];
   protected readonly activeCategory = signal('WOMEN');
   protected readonly openMenu = signal<string | null>(null);
+  protected readonly wishlist = inject(WishlistApiService);
+  private readonly authApi = inject(AuthApiService);
+  protected readonly wishlistLoadError = signal('');
+  protected readonly canRetryWishlistCount = signal(false);
   protected readonly megaMenus: Record<string, MegaMenuGroup[][]> = {
     WOMEN: [
       [
@@ -118,9 +121,7 @@ export class App {
         { title: 'Kids Accessories', items: ['Bags', 'Watches', 'Sunglasses', 'Hair Accessories'] },
         { title: 'Kids Home', items: ['Bedding', 'Bath', 'Room Decor'] },
       ],
-      [
-        { title: 'Brands', items: ['Babycare', 'Mini Style', 'Playtime', 'Everyday Essentials'] },
-      ],
+      [{ title: 'Brands', items: ['Babycare', 'Mini Style', 'Playtime', 'Everyday Essentials'] }],
     ],
     GENZ: [
       [
@@ -135,12 +136,8 @@ export class App {
         { title: 'Beauty', items: ['Makeup', 'Skincare', 'Fragrances', 'Nail Care'] },
         { title: 'Activewear', items: ['Tops', 'Leggings', 'Sports Shoes'] },
       ],
-      [
-        { title: 'Trending Now', items: ['Streetwear', 'Denim Edit', 'Party Fits', 'New Drops'] },
-      ],
-      [
-        { title: 'Discover', items: ['New Arrivals', 'Best Sellers', 'Brands'] },
-      ],
+      [{ title: 'Trending Now', items: ['Streetwear', 'Denim Edit', 'Party Fits', 'New Drops'] }],
+      [{ title: 'Discover', items: ['New Arrivals', 'Best Sellers', 'Brands'] }],
     ],
   };
 
@@ -168,5 +165,37 @@ export class App {
     }
 
     this.closeMegaMenu();
+  }
+
+  ngOnInit(): void {
+    this.loadWishlistCount();
+  }
+
+  protected loadWishlistCount(): void {
+    this.wishlistLoadError.set('');
+    this.canRetryWishlistCount.set(false);
+
+    if (!this.authApi.getAccessToken()) {
+      this.wishlist.clear();
+      return;
+    }
+
+    this.wishlist.findAll().subscribe({
+      error: (error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 401) {
+          this.authApi.clearAccessToken();
+          this.wishlist.clear();
+          this.wishlistLoadError.set('Your session expired. Please log in again.');
+          return;
+        }
+
+        this.canRetryWishlistCount.set(true);
+        this.wishlistLoadError.set(
+          error instanceof HttpErrorResponse && error.status === 0
+            ? 'Could not reach the server. Check your connection and retry.'
+            : 'Wishlist count could not be loaded. Please retry.',
+        );
+      },
+    });
   }
 }

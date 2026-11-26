@@ -80,19 +80,33 @@
         <span class="hidden sm:inline">Profile</span>
       </a>
       <a
-        routerLink="/profile#saved"
-        aria-label="Wishlist"
+        routerLink="/wishlist"
+        [attr.aria-label]="
+          wishlist.count() > 0 ? 'Wishlist, ' + wishlist.count() + ' items' : 'Wishlist'
+        "
         class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-[#282c3f] no-underline sm:text-[11px]"
       >
-        <svg
-          class="h-5 w-5 fill-none stroke-current stroke-[1.7]"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path
-            d="M20.8 8.7c0 4.1-8.8 10.1-8.8 10.1S3.2 12.8 3.2 8.7a4.5 4.5 0 0 1 8.8-1.3 4.5 4.5 0 0 1 8.8 1.3Z"
-          />
-        </svg>
+        <span class="relative">
+          <svg
+            class="h-5 w-5 fill-none stroke-current stroke-[1.7]"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              d="M20.8 8.7c0 4.1-8.8 10.1-8.8 10.1S3.2 12.8 3.2 8.7a4.5 4.5 0 0 1 8.8-1.3 4.5 4.5 0 0 1 8.8 1.3Z"
+            />
+          </svg>
+
+          @if (wishlist.count() > 0) {
+            <span
+              class="absolute -right-2 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white"
+              aria-hidden="true"
+            >
+              {{ wishlist.count() > 99 ? '99+' : wishlist.count() }}
+            </span>
+          }
+        </span>
+
         <span class="hidden sm:inline">Wishlist</span>
       </a>
       <a
@@ -178,6 +192,21 @@
     aria-hidden="true"
     (click)="closeMegaMenu()"
   ></div>
+}
+
+@if (wishlistLoadError(); as error) {
+  <div
+    class="flex flex-wrap items-center justify-center gap-3 bg-red-50 px-4 py-2 text-sm text-red-700"
+    role="alert"
+  >
+    <span>{{ error }}</span>
+
+    @if (canRetryWishlistCount()) {
+      <button type="button" class="font-bold underline" (click)="loadWishlistCount()">Retry</button>
+    } @else {
+      <a routerLink="/auth" class="font-bold underline">Log in</a>
+    }
+  </div>
 }
 
 <router-outlet />
