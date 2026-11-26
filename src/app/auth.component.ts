@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize, type Observable, switchMap } from 'rxjs';
 import { AuthApiService } from './auth-api.service';
+import { WishlistApiService } from './wishlist-api.service';
 
 @Component({
   selector: 'app-auth',
@@ -122,6 +123,7 @@ export class AuthComponent {
   protected readonly message = signal('');
   private readonly authApi = inject(AuthApiService);
   protected readonly loading = signal(false);
+  private readonly wishlistApi = inject(WishlistApiService);
 
   protected setMode(mode: 'login' | 'signup'): void {
     this.mode.set(mode);
@@ -197,6 +199,13 @@ export class AuthComponent {
       .subscribe({
         next: (user) => {
           this.message.set(`Logged in as ${user.user_mobile_num}.`);
+          this.wishlistApi.findAll().subscribe({
+            error: () => {
+              this.message.set(
+                `Logged in as ${user.user_mobile_num}, but wishlist count could not be loaded.`,
+              );
+            },
+          })
         },
         error: (error: unknown) => {
           this.authApi.clearAccessToken();

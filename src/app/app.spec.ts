@@ -30,6 +30,7 @@ describe('App', () => {
       compiled.querySelector('input[aria-label="Search for products, brands and more"]'),
     ).not.toBeNull();
     expect(compiled.querySelector('a[routerLink="/auth"]')).not.toBeNull();
+    expect(compiled.querySelector('a[routerLink="/wishlist"]')).not.toBeNull();
     expect(compiled.querySelector('a[routerLink="/bag"]')).not.toBeNull();
   });
 

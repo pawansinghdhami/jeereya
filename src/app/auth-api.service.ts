@@ -41,6 +41,10 @@ export class AuthApiService {
     sessionStorage.setItem(this.tokenKey, token);
   }
 
+  getAccessToken(): string | null {
+    return sessionStorage.getItem(this.tokenKey);
+  }
+
   getMe(accessToken: string): Observable<AuthUser> {
     const headers = new HttpHeaders({
         Authorization: `Bearer ${accessToken}`,

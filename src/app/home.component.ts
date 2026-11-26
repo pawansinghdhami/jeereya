@@ -1,11 +1,13 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { finalize } from 'rxjs';
-import { RouterLink } from '@angular/router';
+import { finalize, type Observable } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
 import { BagService } from './bag.service';
 import { collections, products } from './catalog';
 import { ProductApiService, ApiProduct } from './product-api.service';
+import { AuthApiService } from './auth-api.service';
+import { WishlistApiService } from './wishlist-api.service';
 
 @Component({
   imports: [CurrencyPipe, RouterLink],
@@ -124,6 +126,25 @@ import { ProductApiService, ApiProduct } from './product-api.service';
                   [alt]="product.primary_image?.product_image_alt_text ?? product.product_name"
                   loading="lazy"
                 />
+                <button
+                  type="button"
+                  class="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-brand shadow transition hover:scale-105"
+                  [attr.aria-label]="isWishlisted(product.product_id_num) ? 'Remove from wishlist' : 'Add to wishlist'"
+                  [attr.aria-pressed]="isWishlisted(product.product_id_num)"
+                  [disabled]="isWishlistPending(product.product_id_num)"
+                  (click)="toggleWishlist(product)"
+                >
+                  <svg
+                    class="h-5 w-5 fill-none stroke-current stroke-2"
+                    [class.fill-brand]="isWishlisted(product.product_id_num)"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M20.8 8.7c0 4.1-8.8 10.1-8.8 10.1S3.2 12.8 3.2 8.7a4.5 4.5 0 0 1 8.8-1.3 4.5 4.5 0 0 1 8.8 1.3Z"
+                    />
+                  </svg>
+                </button>
               </div>
               <div class="p-3">
                 <p class="text-[11px] font-semibold text-[#848692]">{{ product.category.product_category_name }}</p>
@@ -149,6 +170,11 @@ import { ProductApiService, ApiProduct } from './product-api.service';
             </article>
           }
         </div>
+        @if (wishlistMessage()) {
+          <p class="mt-4 text-sm font-semibold text-[#686b78]" role="status">
+            {{ wishlistMessage() }}
+          </p>
+        }
       </section>
 
       <section
@@ -175,6 +201,9 @@ import { ProductApiService, ApiProduct } from './product-api.service';
 })
 export class HomeComponent implements OnInit {
   private readonly productApi = inject(ProductApiService);
+  private readonly authApi = inject(AuthApiService);
+  private readonly wishlistApi = inject(WishlistApiService);
+  private readonly router = inject(Router);
 
   protected readonly bag = inject(BagService);
   protected readonly collections = collections;
@@ -182,6 +211,9 @@ export class HomeComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly catalogError = signal('');
   protected readonly addedProduct = signal('');
+  protected readonly wishlistProductIds = signal<Set<number>>(new Set());
+  protected readonly wishlistPendingIds = signal<Set<number>>(new Set());
+  protected readonly wishlistMessage = signal('');
 
   ngOnInit(): void {
     this.productApi
@@ -197,6 +229,76 @@ export class HomeComponent implements OnInit {
         );
       },
     });
+
+    if (this.authApi.getAccessToken()) {
+      this.wishlistApi.findAll().subscribe({
+        next: (items) =>
+          this.wishlistProductIds.set(new Set(items.map((item) => item.product.product_id_num))),
+        error: () => this.wishlistMessage.set('Wishlist status could not be loaded.'),
+      });
+    }
+  }
+
+  protected isWishlisted(productIdNum: number): boolean {
+    return this.wishlistProductIds().has(productIdNum);
+  }
+
+  protected isWishlistPending(productIdNum: number): boolean {
+    return this.wishlistPendingIds().has(productIdNum);
+  }
+
+  protected toggleWishlist(product: ApiProduct): void {
+    if (!this.authApi.getAccessToken()) {
+      void this.router.navigate(['/auth']);
+      return;
+    }
+
+    const productIdNum = product.product_id_num;
+    if (this.isWishlistPending(productIdNum)) {
+      return;
+    }
+
+    this.wishlistMessage.set('');
+    this.wishlistPendingIds.update((ids) => new Set(ids).add(productIdNum));
+    const request: Observable<unknown> = this.isWishlisted(productIdNum)
+      ? this.wishlistApi.remove(productIdNum)
+      : this.wishlistApi.add(productIdNum);
+
+    request
+      .pipe(
+        finalize(() => {
+          this.wishlistPendingIds.update((ids) => {
+            const nextIds = new Set(ids);
+            nextIds.delete(productIdNum);
+            return nextIds;
+          });
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.wishlistProductIds.update((ids) => {
+            const nextIds = new Set(ids);
+            if (nextIds.has(productIdNum)) {
+              nextIds.delete(productIdNum);
+            } else {
+              nextIds.add(productIdNum);
+            }
+            return nextIds;
+          });
+          this.wishlistMessage.set(
+            this.isWishlisted(productIdNum)
+              ? `${product.product_name} added to your wishlist.`
+              : `${product.product_name} removed from your wishlist.`,
+          );
+        },
+        error: (error: unknown) => {
+          this.wishlistMessage.set(
+            error instanceof HttpErrorResponse && error.status === 0
+              ? 'Could not reach the server. Check that the backend is running.'
+              : 'Wishlist could not be updated. Please try again.',
+          );
+        },
+      });
   }
 
   protected addApiProduct(product: ApiProduct): void {
