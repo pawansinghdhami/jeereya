@@ -4,14 +4,13 @@ import { Product } from './catalog';
 export interface BagItem {
   product: Product;
   quantity: number;
+  cartItemIdNum?: number;
 }
 
 @Injectable({ providedIn: 'root' })
 export class BagService {
   readonly items = signal<BagItem[]>([]);
-  readonly count = computed(() =>
-    this.items().reduce((total, item) => total + item.quantity, 0),
-  );
+  readonly count = computed(() => this.items().reduce((total, item) => total + item.quantity, 0));
   readonly subtotal = computed(() =>
     this.items().reduce((total, item) => total + item.product.price * item.quantity, 0),
   );
@@ -33,9 +32,7 @@ export class BagService {
     this.items.update((items) =>
       items
         .map((item) =>
-          item.product.id === productId
-            ? { ...item, quantity: item.quantity + change }
-            : item,
+          item.product.id === productId ? { ...item, quantity: item.quantity + change } : item,
         )
         .filter((item) => item.quantity > 0),
     );
@@ -43,5 +40,9 @@ export class BagService {
 
   remove(productId: string): void {
     this.items.update((items) => items.filter((item) => item.product.id !== productId));
+  }
+
+  setItems(items: BagItem[]): void {
+    this.items.set(items);
   }
 }

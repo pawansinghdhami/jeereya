@@ -2,7 +2,7 @@
   class="sticky top-0 z-30 w-full bg-white shadow-[0_4px_16px_rgba(40,44,63,0.07)]"
   (mouseleave)="closeMegaMenu()"
   (focusout)="closeMegaMenuOnFocusOut($event)"
-  (keydown.escape)="closeMegaMenu()"
+  (keydown.escape)="closeMegaMenu(); closeProfileMenu()"
 >
   <div
     class="mx-auto flex min-h-[84px] max-w-[1680px] flex-wrap items-center gap-3 px-4 sm:gap-6 sm:px-7 lg:flex-nowrap lg:gap-8 lg:px-10"
@@ -18,7 +18,7 @@
     <nav class="hidden h-[84px] items-stretch gap-7 lg:flex" aria-label="Shop categories">
       @for (category of categories; track category) {
         <a
-          class="relative inline-flex items-center text-[11px] font-extrabold tracking-wide text-[#282c3f] after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:bg-brand after:content-['']"
+          class="px-2 relative inline-flex items-center text-[11px] font-extrabold tracking-wide text-[#282c3f] after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:bg-brand after:content-['']"
           [ngClass]="activeCategory() === category ? 'after:opacity-100' : 'after:opacity-0'"
           [href]="'#' + category.toLowerCase()"
           [attr.aria-current]="activeCategory() === category ? 'page' : null"
@@ -63,28 +63,91 @@
       />
     </form>
 
-    <nav class="ml-auto flex shrink-0 items-center gap-4 sm:gap-6" aria-label="Your account">
-      <a
-        routerLink="/auth"
-        aria-label="Profile"
-        class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-[#282c3f] no-underline sm:text-[11px]"
+    <nav
+      class="px-2 relative ml-auto flex h-[84px] shrink-0 items-stretch gap-4 sm:gap-6"
+      aria-label="Your account"
+    >
+      <div
+        class="flex h-full items-center"
+        (mouseenter)="openProfileMenu()"
+        (mouseleave)="closeProfileMenu()"
+        (focusin)="openProfileMenu()"
+        (focusout)="closeProfileMenuOnFocusOut($event)"
       >
-        <svg
-          class="h-5 w-5 fill-none stroke-current stroke-[1.7]"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
+        <button
+          type="button"
+          aria-label="Profile"
+          aria-haspopup="true"
+          aria-controls="profile-menu"
+          [attr.aria-expanded]="profileMenuOpen()"
+          class="flex h-full flex-col items-center justify-center gap-0.5 border-b-4 pt-1 text-[10px] font-bold text-[#282c3f] sm:text-[11px]"
+          [ngClass]="profileMenuOpen() ? 'border-brand' : 'border-transparent'"
+          (click)="openProfileMenu()"
         >
-          <circle cx="12" cy="7.5" r="3.5" />
-          <path d="M4.5 20v-1.6a7.5 7.5 0 0 1 15 0V20z" />
-        </svg>
-        <span class="hidden sm:inline">Profile</span>
-      </a>
+          <svg
+            class="h-5 w-5 fill-none stroke-current stroke-[1.7]"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="7.5" r="3.5" />
+            <path d="M4.5 20v-1.6a7.5 7.5 0 0 1 15 0V20z" />
+          </svg>
+          <span class="hidden sm:inline">Profile</span>
+        </button>
+
+        @if (profileMenuOpen()) {
+          <section
+            id="profile-menu"
+            class="absolute right-0 top-full z-50 w-72 border border-[#ececf0] bg-white p-5 text-left shadow-[0_8px_24px_rgba(40,44,63,0.16)]"
+            aria-label="Profile menu"
+          >
+            @if (profileMenuAuthenticated()) {
+              <p class="text-base font-bold text-[#282c3f]">Your account</p>
+              <p class="mt-1 text-xs text-[#686b78]">Manage your profile and orders.</p>
+
+              <nav class="mt-4 border-t border-[#ececf0] pt-2" aria-label="Profile links">
+                <a
+                  routerLink="/profile"
+                  [fragment]="'account'"
+                  class="block py-2 text-sm text-[#555866] hover:font-semibold hover:text-brand"
+                  >About Me</a
+                >
+                <a
+                  routerLink="/profile"
+                  [fragment]="'orders'"
+                  class="block py-2 text-sm text-[#555866] hover:font-semibold hover:text-brand"
+                  >Orders</a
+                >
+                <a
+                  routerLink="/profile"
+                  [fragment]="'addresses'"
+                  class="block py-2 text-sm text-[#555866] hover:font-semibold hover:text-brand"
+                  >Addresses</a
+                >
+              </nav>
+            } @else {
+              <p class="text-base font-bold text-[#282c3f]">Welcome to Jeereya</p>
+              <p class="mt-1 text-sm text-[#555866]">
+                Login to access your account and manage orders.
+              </p>
+
+              <a
+                routerLink="/auth"
+                class="mt-4 inline-flex w-full items-center justify-center rounded border border-brand px-4 py-3 text-sm font-bold text-brand transition hover:bg-brand hover:text-white"
+                (click)="closeProfileMenu()"
+              >
+                LOGIN / SIGNUP
+              </a>
+            }
+          </section>
+        }
+      </div>
       <a
         routerLink="/wishlist"
         [attr.aria-label]="
           wishlist.count() > 0 ? 'Wishlist, ' + wishlist.count() + ' items' : 'Wishlist'
         "
-        class="flex flex-col items-center gap-0.5 text-[10px] font-bold text-[#282c3f] no-underline sm:text-[11px]"
+        class="h-full justify-center pt-1 flex flex-col items-center gap-0.5 text-[10px] font-bold text-[#282c3f] no-underline sm:text-[11px]"
       >
         <span class="relative">
           <svg
@@ -112,7 +175,7 @@
       <a
         routerLink="/bag"
         aria-label="Bag"
-        class="relative flex flex-col items-center gap-0.5 text-[10px] font-bold text-[#282c3f] no-underline sm:text-[11px]"
+        class="h-full justify-center pt-1 relative flex flex-col items-center gap-0.5 text-[10px] font-bold text-[#282c3f] no-underline sm:text-[11px]"
       >
         <span class="relative">
           <svg
@@ -206,6 +269,16 @@
     } @else {
       <a routerLink="/auth" class="font-bold underline">Log in</a>
     }
+  </div>
+}
+
+@if (cartLoadError(); as error) {
+  <div
+    class="flex flex-wrap items-center justify-center gap-3 bg-red-50 px-4 py-2 text-sm text-red-700"
+    role="alert"
+  >
+    <span>{{ error }}</span>
+    <button type="button" class="font-bold underline" (click)="loadCart()">Retry</button>
   </div>
 }
 

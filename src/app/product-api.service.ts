@@ -24,6 +24,19 @@ export interface ApiProduct {
   primary_image: ApiPrimaryImage | null;
 }
 
+export interface ApiProductVariant {
+  product_variant_id_num: number;
+  product_variant_sku: string;
+  product_variant_size_label: string;
+  product_variant_color_name: string;
+  product_variant_stock_quantity: number;
+  product_variant_is_active: boolean;
+}
+
+export interface ApiProductDetail extends ApiProduct {
+  variants: ApiProductVariant[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProductApiService {
   private readonly http = inject(HttpClient);
@@ -33,7 +46,7 @@ export class ProductApiService {
     return this.http.get<ApiProduct[]>(`${(this.baseUrl)}/products`);
   }
 
-  findBySlug(slug: string): Observable<ApiProduct> {
-    return this.http.get<ApiProduct>(`${this.baseUrl}/products/${slug}`);
+  findBySlug(slug: string): Observable<ApiProductDetail> {
+    return this.http.get<ApiProductDetail>(`${this.baseUrl}/products/${slug}`);
   }
 }

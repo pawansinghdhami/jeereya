@@ -8,8 +8,7 @@ describe('App', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter(routes)],
-    })
-      .compileComponents();
+    }).compileComponents();
   });
 
   it('should create the app', () => {
@@ -29,7 +28,7 @@ describe('App', () => {
     expect(
       compiled.querySelector('input[aria-label="Search for products, brands and more"]'),
     ).not.toBeNull();
-    expect(compiled.querySelector('a[routerLink="/auth"]')).not.toBeNull();
+    expect(compiled.querySelector('button[aria-label="Profile"]')).not.toBeNull();
     expect(compiled.querySelector('a[routerLink="/wishlist"]')).not.toBeNull();
     expect(compiled.querySelector('a[routerLink="/bag"]')).not.toBeNull();
   });
@@ -60,6 +59,7 @@ describe('App', () => {
 
     expect(compiled.querySelector('.mega-menu')?.textContent).toContain('Indian & Fusion Wear');
     expect(compiled.querySelector('.menu-backdrop')).not.toBeNull();
+    expect(compiled.querySelector('button[aria-label="Profile"]')).not.toBeNull();
 
     compiled.querySelector('header')?.dispatchEvent(new MouseEvent('mouseleave'));
     fixture.detectChanges();
@@ -72,7 +72,13 @@ describe('App', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
 
-    compiled.querySelector<HTMLAnchorElement>('a[href="/auth"]')?.click();
+    const profileButton = compiled.querySelector<HTMLButtonElement>('button[aria-label="Profile"]');
+    profileButton?.click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('#profile-menu')?.textContent).toContain('Welcome to Jeereya');
+    compiled.querySelector<HTMLAnchorElement>('#profile-menu a[routerLink="/auth"]')?.click();
+
     await fixture.whenStable();
     fixture.detectChanges();
     expect(compiled.textContent).toContain('Login');
