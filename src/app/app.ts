@@ -5,6 +5,7 @@ import { BagService } from './bag.service';
 import { WishlistApiService } from './wishlist-api.service';
 import { AuthApiService } from './auth-api.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { CartApiService } from './cart-api.service';
 
 interface MegaMenuGroup {
   title: string;
@@ -19,12 +20,18 @@ interface MegaMenuGroup {
 export class App implements OnInit {
   protected readonly bag = inject(BagService);
   protected readonly categories = ['WOMEN', 'KIDS', 'GENZ'];
-  protected readonly activeCategory = signal('WOMEN');
+  protected readonly activeCategory = signal<string | null>(null);
   protected readonly openMenu = signal<string | null>(null);
   protected readonly wishlist = inject(WishlistApiService);
   private readonly authApi = inject(AuthApiService);
   protected readonly wishlistLoadError = signal('');
   protected readonly canRetryWishlistCount = signal(false);
+  private readonly cartApi = inject(CartApiService);
+  protected readonly cartLoadError = signal('');
+
+  protected readonly profileMenuOpen = signal(false);
+  protected readonly profileMenuAuthenticated = signal(false);
+
   protected readonly megaMenus: Record<string, MegaMenuGroup[][]> = {
     WOMEN: [
       [
@@ -141,6 +148,30 @@ export class App implements OnInit {
     ],
   };
 
+  protected openProfileMenu(): void {
+    // Hover/focus par current login state dobara check hoti hai.
+    this.profileMenuAuthenticated.set(Boolean(this.authApi.getAccessToken()));
+    this.profileMenuOpen.set(true);
+  }
+
+  protected closeProfileMenu(): void {
+    this.profileMenuOpen.set(false);
+  }
+
+  protected closeProfileMenuOnFocusOut(event: FocusEvent): void {
+    const container = event.currentTarget;
+    const nextTarget = event.relatedTarget;
+    // focus dropdown ke andar ja rha ho to menu khula rehne do.
+    if (
+      container instanceof HTMLElement &&
+      nextTarget instanceof Node &&
+      container.contains(nextTarget)
+    ) {
+      return;
+    }
+    this.closeProfileMenu();
+  }
+
   protected openMegaMenu(category: string): void {
     this.activeCategory.set(category);
     this.openMenu.set(category);
@@ -153,6 +184,7 @@ export class App implements OnInit {
 
   protected closeMegaMenu(): void {
     this.openMenu.set(null);
+    this.activeCategory.set(null);
   }
 
   protected closeMegaMenuOnFocusOut(event: FocusEvent): void {
@@ -169,6 +201,53 @@ export class App implements OnInit {
 
   ngOnInit(): void {
     this.loadWishlistCount();
+    this.loadCart();
+  }
+
+  protected loadCart(): void {
+    this.cartLoadError.set('');
+
+    // Guest cart ko clear ya replace mat karo.
+    if (!this.authApi.getAccessToken()) {
+      return;
+    }
+
+    this.cartApi.getItems().subscribe({
+      next: (rows) => {
+        this.bag.setItems(
+          rows.map((row) => {
+            const variant = row.productVariant;
+            const product = variant.product;
+            const image =
+              product.images.find((entry) => entry.is_primary_product_image) ??
+              [...product.images].sort(
+                (first, second) =>
+                  first.product_image_display_order - second.product_image_display_order,
+              )[0];
+
+            return {
+              cartItemIdNum: row.cart_item_id_num,
+              product: {
+                id: String(variant.product_variant_id_num),
+                name: product.product_name,
+                category: product.category.product_category_name,
+                price: Number(product.product_selling_price),
+                originalPrice: Number(product.product_mrp_price),
+                image: image?.product_image_url ?? '',
+              },
+              quantity: row.cart_items_quantity,
+            };
+          }),
+        );
+      },
+      error: (error: unknown) => {
+        this.cartLoadError.set(
+          error instanceof HttpErrorResponse && error.status === 0
+            ? 'Could not reach the server. Cart count could not be loaded.'
+            : 'Cart count could not be loaded. Please retry.',
+        );
+      },
+    });
   }
 
   protected loadWishlistCount(): void {

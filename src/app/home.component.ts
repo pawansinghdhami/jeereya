@@ -5,9 +5,10 @@ import { finalize, type Observable } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
 import { BagService } from './bag.service';
 import { collections, products } from './catalog';
-import { ProductApiService, ApiProduct } from './product-api.service';
 import { AuthApiService } from './auth-api.service';
 import { WishlistApiService } from './wishlist-api.service';
+import { ProductApiService, ApiProduct, ApiProductVariant } from './product-api.service';
+import { CartApiService } from './cart-api.service';
 
 @Component({
   imports: [CurrencyPipe, RouterLink],
@@ -97,9 +98,7 @@ import { WishlistApiService } from './wishlist-api.service';
       <section id="trending" class="pt-14 sm:pt-20">
         <div class="mb-7 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p class="text-xs font-bold uppercase tracking-[0.22em] text-brand">
-              Picked for you
-            </p>
+            <p class="text-xs font-bold uppercase tracking-[0.22em] text-brand">Picked for you</p>
             <h2 class="mt-2 text-2xl font-black tracking-tight text-[#282c3f] sm:text-3xl">
               The feel you like
             </h2>
@@ -129,7 +128,11 @@ import { WishlistApiService } from './wishlist-api.service';
                 <button
                   type="button"
                   class="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-brand shadow transition hover:scale-105"
-                  [attr.aria-label]="isWishlisted(product.product_id_num) ? 'Remove from wishlist' : 'Add to wishlist'"
+                  [attr.aria-label]="
+                    isWishlisted(product.product_id_num)
+                      ? 'Remove from wishlist'
+                      : 'Add to wishlist'
+                  "
                   [attr.aria-pressed]="isWishlisted(product.product_id_num)"
                   [disabled]="isWishlistPending(product.product_id_num)"
                   (click)="toggleWishlist(product)"
@@ -147,7 +150,9 @@ import { WishlistApiService } from './wishlist-api.service';
                 </button>
               </div>
               <div class="p-3">
-                <p class="text-[11px] font-semibold text-[#848692]">{{ product.category.product_category_name }}</p>
+                <p class="text-[11px] font-semibold text-[#848692]">
+                  {{ product.category.product_category_name }}
+                </p>
                 <h3 class="mt-1 line-clamp-2 min-h-10 text-sm font-bold leading-5 text-[#282c3f]">
                   {{ product.product_name }}
                 </h3>
@@ -159,17 +164,70 @@ import { WishlistApiService } from './wishlist-api.service';
                     product.product_mrp_price | currency: 'INR' : 'symbol-narrow' : '1.0-0'
                   }}</span>
                 </div>
-                <button
-                  type="button"
-                  class="mt-3 w-full rounded-lg border border-brand px-3 py-2 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
-                  (click)="addApiProduct(product)"
-                >
-                  Add to bag
-                </button>
+                @if (cartVariantProductId() !== product.product_id_num) {
+                  <button
+                    type="button"
+                    class="mt-3 w-full rounded-lg border border-brand px-3 py-2 text-xs font-bold text-brand transition hover:bg-brand hover:text-white disabled:opacity-50"
+                    [disabled]="loadingCartVariantsFor() !== null"
+                    (click)="chooseCartVariant(product)"
+                  >
+                    {{
+                      loadingCartVariantsFor() === product.product_id_num
+                        ? 'Loading sizes...'
+                        : 'Choose size'
+                    }}
+                  </button>
+                } @else {
+                  <label class="mt-3 block">
+                    <span class="mb-1 block text-xs font-semibold text-[#555866]"
+                      >Choose size and color</span
+                    >
+                    <select
+                      class="w-full rounded-lg border border-[#d9dae1] px-3 py-2 text-sm"
+                      [value]="selectedCartVariantId() ?? ''"
+                      (change)="selectCartVariant($event)"
+                    >
+                      <option value="">Select a variant</option>
+                      @for (variant of cartVariants(); track variant.product_variant_id_num) {
+                        <option [value]="variant.product_variant_id_num">
+                          {{ variant.product_variant_size_label }} /
+                          {{ variant.product_variant_color_name }}
+                          ({{ variant.product_variant_stock_quantity }} left)
+                        </option>
+                      }
+                    </select>
+                  </label>
+
+                  @if (cartVariants().length > 0) {
+                    <button
+                      type="button"
+                      class="mt-2 w-full rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+                      [disabled]="
+                        selectedCartVariantId() === null ||
+                        addingCartProductId() === product.product_id_num
+                      "
+                      (click)="addSelectedVariantToBag(product)"
+                    >
+                      {{
+                        addingCartProductId() === product.product_id_num
+                          ? 'Adding...'
+                          : 'Add to bag'
+                      }}
+                    </button>
+                  }
+                }
               </div>
             </article>
           }
         </div>
+        @if (cartActionMessage()) {
+          <p
+            class="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+            role="alert"
+          >
+            {{ cartActionMessage() }}
+          </p>
+        }
         @if (wishlistMessage()) {
           <p class="mt-4 text-sm font-semibold text-[#686b78]" role="status">
             {{ wishlistMessage() }}
@@ -215,20 +273,29 @@ export class HomeComponent implements OnInit {
   protected readonly wishlistPendingIds = signal<Set<number>>(new Set());
   protected readonly wishlistMessage = signal('');
 
+  private readonly cartApi = inject(CartApiService);
+
+  protected readonly cartVariantProductId = signal<number | null>(null);
+  protected readonly cartVariants = signal<ApiProductVariant[]>([]);
+  protected readonly selectedCartVariantId = signal<number | null>(null);
+  protected readonly loadingCartVariantsFor = signal<number | null>(null);
+  protected readonly addingCartProductId = signal<number | null>(null);
+  protected readonly cartActionMessage = signal('');
+
   ngOnInit(): void {
     this.productApi
-    .findAll()
-    .pipe(finalize(() => this.loading.set(false)))
-    .subscribe({
-      next: (products) => this.apiProducts.set(products),
-      error: (error: unknown) => {
-        this.catalogError.set(
-          error instanceof HttpErrorResponse
-          ? 'Products could not be loaded.'
-          : 'Something went wrong.',
-        );
-      },
-    });
+      .findAll()
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (products) => this.apiProducts.set(products),
+        error: (error: unknown) => {
+          this.catalogError.set(
+            error instanceof HttpErrorResponse
+              ? 'Products could not be loaded.'
+              : 'Something went wrong.',
+          );
+        },
+      });
 
     if (this.authApi.getAccessToken()) {
       this.wishlistApi.findAll().subscribe({
@@ -319,5 +386,87 @@ export class HomeComponent implements OnInit {
     this.bag.add(product);
     this.addedProduct.set(name);
     window.setTimeout(() => this.addedProduct.set(''), 2400);
+  }
+
+  protected chooseCartVariant(product: ApiProduct): void {
+    if (!this.authApi.getAccessToken()) {
+      void this.router.navigate(['/auth']);
+      return;
+    }
+
+    this.cartActionMessage.set('');
+    this.loadingCartVariantsFor.set(product.product_id_num);
+
+    this.productApi
+      .findBySlug(product.product_slug)
+      .pipe(finalize(() => this.loadingCartVariantsFor.set(null)))
+      .subscribe({
+        next: (details) => {
+          const available = details.variants.filter(
+            (variant) =>
+              variant.product_variant_is_active && variant.product_variant_stock_quantity > 0,
+          );
+
+          this.cartVariantProductId.set(product.product_id_num);
+          this.cartVariants.set(available);
+          this.selectedCartVariantId.set(null);
+
+          if (available.length === 0) {
+            this.cartActionMessage.set('This product is currently out of stock.');
+          }
+        },
+        error: () => {
+          this.cartActionMessage.set('Product size could not be loaded. Please try again.');
+        },
+      });
+  }
+  protected selectCartVariant(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.selectedCartVariantId.set(value ? Number(value) : null);
+  }
+
+  protected addSelectedVariantToBag(product: ApiProduct): void {
+    const variantId = this.selectedCartVariantId();
+
+    if (variantId === null || this.addingCartProductId() !== null) {
+      return;
+    }
+
+    if (!this.authApi.getAccessToken()) {
+      void this.router.navigate(['/auth']);
+      return;
+    }
+
+    this.cartActionMessage.set('');
+    this.addingCartProductId.set(product.product_id_num);
+
+    this.cartApi
+      .addItem(variantId, 1)
+      .pipe(finalize(() => this.addingCartProductId.set(null)))
+      .subscribe({
+        next: () => {
+          this.bag.add({
+            id: String(variantId),
+            name: product.product_name,
+            category: product.category.product_category_name,
+            price: Number(product.product_selling_price),
+            originalPrice: Number(product.product_mrp_price),
+            image: product.primary_image?.product_image_url ?? '',
+          });
+
+          this.addedProduct.set(product.product_name);
+          this.cartVariantProductId.set(null);
+          this.cartVariants.set([]);
+          this.selectedCartVariantId.set(null);
+          window.setTimeout(() => this.addedProduct.set(''), 2400);
+        },
+        error: (error: unknown) => {
+          this.cartActionMessage.set(
+            error instanceof HttpErrorResponse && error.status === 0
+              ? 'Could not reach the server. Check that the backend is running.'
+              : 'Could not add this item to your bag. Please check stock and try again.',
+          );
+        },
+      });
   }
 }

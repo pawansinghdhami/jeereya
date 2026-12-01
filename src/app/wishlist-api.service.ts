@@ -41,42 +41,45 @@ export class WishlistApiService {
   }
 
   findAll(): Observable<WishlistItem[]> {
-    return this.http.get<WishlistItem[]>(this.baseUrl, {
-      headers: this.authHeaders(),
-    })
-    .pipe(
-      tap((items) => {
-        this.productIds.set(new Set(items.map((item) => item.product.product_id_num)));
-      }),
-    );
+    return this.http
+      .get<WishlistItem[]>(this.baseUrl, {
+        headers: this.authHeaders(),
+      })
+      .pipe(
+        tap((items) => {
+          this.productIds.set(new Set(items.map((item) => item.product.product_id_num)));
+        }),
+      );
   }
 
   add(productIdNum: number): Observable<WishlistItem> {
-    return this.http.post<WishlistItem>(
-      `${this.baseUrl}/items`,
-      { product_id_num: productIdNum },
-      { headers: this.authHeaders() },
-    )
-    .pipe(
-      tap(() => {
-        this.productIds.update((ids) => new Set(ids).add(productIdNum));
-      }),
-    );
+    return this.http
+      .post<WishlistItem>(
+        `${this.baseUrl}/items`,
+        { product_id_num: productIdNum },
+        { headers: this.authHeaders() },
+      )
+      .pipe(
+        tap(() => {
+          this.productIds.update((ids) => new Set(ids).add(productIdNum));
+        }),
+      );
   }
 
   remove(productIdNum: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/items/${productIdNum}`, {
-      headers: this.authHeaders(),
-    })
-    .pipe(
-      tap(() => {
-        this.productIds.update((ids) => {
-          const updateIds = new Set(ids);
-          updateIds.delete(productIdNum);
-          return updateIds;
-        });
-      }),
-    );
+    return this.http
+      .delete<void>(`${this.baseUrl}/items/${productIdNum}`, {
+        headers: this.authHeaders(),
+      })
+      .pipe(
+        tap(() => {
+          this.productIds.update((ids) => {
+            const updateIds = new Set(ids);
+            updateIds.delete(productIdNum);
+            return updateIds;
+          });
+        }),
+      );
   }
 
   private authHeaders(): HttpHeaders {
@@ -86,5 +89,13 @@ export class WishlistApiService {
     }
 
     return new HttpHeaders({ Authorization: `Bearer ${token}` });
+  }
+
+  removeFromCount(productIdNum: number): void {
+    this.productIds.update((ids) => {
+      const updatedIds = new Set(ids);
+      updatedIds.delete(productIdNum);
+      return updatedIds;
+    });
   }
 }
